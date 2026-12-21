@@ -3,8 +3,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Poker Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=0.5, maximum-scale=5, user-scalable=yes, viewport-fit=cover">
+<title>AceTrack</title>
 <meta name="theme-color" content="#090709">
 <meta name="description" content="Personal Texas Hold'em hand tracker with manual card entry.">
 <link rel="manifest" href="manifest.json">
@@ -231,22 +231,73 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--border)}
 th{color:var(--gold)}
 .setting-row{padding:14px 0;border-bottom:1px solid var(--border)}
+
+:root{--app-zoom:1}
+.app-shell{zoom:var(--app-zoom);min-width:0}
+.header-tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end}
+.zoom-controls{display:flex;align-items:center;gap:6px;padding:5px 7px;border:1px solid #70404a;border-radius:10px;background:#160d11;color:var(--gold2);font-size:12px}
+.zoom-controls span{min-width:42px;text-align:center;font-variant-numeric:tabular-nums}
+.zoom-btn{min-width:38px;min-height:36px;padding:6px 9px;border:1px solid #70404a;border-radius:7px;background:#382027;color:#fff;font-weight:bold}
+.zoom-btn:active{background:#751522;border-color:var(--gold)}
+button,input,select,textarea{touch-action:manipulation}
+button{ -webkit-tap-highlight-color:transparent }
+
 @media(max-width:700px){
-.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
-.hand-grid,.form-grid{grid-template-columns:1fr}
-main{padding:20px 13px 40px}
-header{padding:16px}
-.panel{padding:14px}
-.graph-row{grid-template-columns:85px 1fr 30px}
-.deck{gap:4px}
-.playing-card{padding:3px}
-.table{width:180vw;height:65vh}
-.chip{width:55px;height:55px;border-width:6px}
-.chip:after{font-size:24px}
-.card{width:40px;height:60px;font-size:14px}
+  header{padding:12px 14px;gap:10px;align-items:flex-start}
+  .brand{gap:9px}.logo{width:40px;height:40px;font-size:23px}
+  .brand h1{font-size:19px;letter-spacing:1.5px}
+  .header-tools{width:100%;justify-content:space-between;gap:8px}
+  .header-tag{font-size:9px;letter-spacing:1px}
+  nav{padding:9px 10px;gap:5px;scrollbar-width:thin}
+  .nav-btn{padding:11px 13px;min-height:44px;font-size:13px}
+  main{padding:16px 12px 34px}
+  .page-title{font-size:24px}
+  .subtitle{line-height:1.45}
+  .panel{padding:13px;margin-bottom:13px;border-radius:11px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .kpi{padding:13px 11px;min-width:0}
+  .kpi-value{font-size:clamp(20px,6vw,27px);overflow-wrap:anywhere}
+  .kpi-label{font-size:11px;line-height:1.3}
+  .hand-grid,.form-grid{grid-template-columns:1fr}
+  .graph-row{grid-template-columns:minmax(75px, 30%) 1fr 28px;gap:7px;font-size:11px}
+  .record-row{align-items:flex-start;gap:8px}
+  .record-row .btn{flex-shrink:0;padding:10px 11px}
+  .deck{gap:6px}
+  .playing-card{padding:5px;min-height:88px}
+  .table{width:180vw;height:65vh}
+  .chip{width:55px;height:55px;border-width:6px}
+  .chip:after{font-size:24px}
+  .card{width:40px;height:60px;font-size:14px}
+  .btn{min-height:44px;padding:11px 13px}
+  input,select,textarea{min-height:46px;font-size:16px}
+  textarea{min-height:90px}
+  th,td{padding:10px 7px;white-space:nowrap}
+}
+@media(max-width:500px){
+  .manual-groups{grid-template-columns:1fr}
+  .target-tabs{grid-template-columns:1fr 1fr}
+  .target-tab{min-height:58px;padding:10px 8px;font-size:11px}
+  .deck{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .manual-group{padding:10px;min-width:0}
+  .selected-card{width:clamp(38px,11vw,46px)}
+  .suit-tab{min-height:44px;font-size:13px}
+  .form-actions .btn,.actions .btn{flex:1 1 130px}
+}
+@media(max-width:360px){
+  .header-tag{display:none}
+  .zoom-controls{gap:4px}
+  .zoom-btn{min-width:34px;padding:5px 7px}
+  .kpi{padding:11px 9px}
+  .playing-card{min-height:76px}
+  .rank{font-size:14px}.center-suit{font-size:19px}.suit{font-size:16px}
+}
+@media(orientation:landscape) and (max-height:520px){
+  header{padding:8px 14px}
+  .logo{width:34px;height:34px}
+  nav{padding-top:5px;padding-bottom:5px}
+  main{padding-top:12px}
 }
 
-@media(max-width:500px){.manual-groups{grid-template-columns:1fr}.target-tabs{grid-template-columns:1fr}.deck{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 </style>
 </head>
@@ -265,9 +316,10 @@ header{padding:16px}
  <div class="card black cd">J<span>♣</span></div>
 </div>
 
+<div class="app-shell" id="appShell">
 <header>
- <div class="brand"><div class="logo">♠</div><div><h1>POKER TRACKER</h1><p>Your personal poker statistics</p></div></div>
- <div class="header-tag">✦ LUXURY CASINO EDITION ✦</div>
+ <div class="brand"><div class="logo">♠</div><div><h1>ACETRACK</h1><p>Your personal poker statistics</p></div></div>
+ <div class="header-tools"><div class="header-tag">✦ LUXURY CASINO EDITION ✦</div><div class="zoom-controls" aria-label="App size controls"><button type="button" class="zoom-btn" onclick="changeZoom(-1)" aria-label="Zoom out">A−</button><span id="zoomLevel" aria-live="polite">100%</span><button type="button" class="zoom-btn" onclick="changeZoom(1)" aria-label="Zoom in">A+</button><button type="button" class="zoom-btn reset-zoom" onclick="resetZoom()">Reset</button></div></div>
 </header>
 <nav>
  <button class="nav-btn active" data-tab="overview">⌂ Overview</button>
@@ -341,9 +393,16 @@ header{padding:16px}
 <div class="panel"><h3>Danger zone</h3><p class="muted">This permanently deletes all poker records from this browser.</p><button class="btn danger" onclick="clearDatabase()">Delete all data</button></div>
 </section>
 </main>
+</div><!-- app-shell -->
 
 <script>
 const KEY="personalPokerTracker";
+let appZoom=1;
+function applyZoom(){document.documentElement.style.setProperty('--app-zoom',String(appZoom));const el=document.getElementById('zoomLevel');if(el)el.textContent=Math.round(appZoom*100)+'%';try{localStorage.setItem('aceTrackZoom',String(appZoom))}catch(e){}}
+function changeZoom(direction){appZoom=Math.max(.65,Math.min(1.25,Math.round((appZoom+direction*.05)*100)/100));applyZoom()}
+function resetZoom(){appZoom=1;applyZoom()}
+try{const savedZoom=Number(localStorage.getItem('aceTrackZoom'));if(savedZoom>=.65&&savedZoom<=1.25)appZoom=savedZoom}catch(e){}
+
 const HANDS=["Royal Flush","Straight Flush","Four of a Kind","Full House","Flush","Straight","Three of a Kind","Two Pair","One Pair","High Card"];
 const RANKS=["A","K","Q","J","10","9","8","7","6","5","4","3","2"];
 const SUITS=["♠","♥","♦","♣"];
@@ -424,7 +483,7 @@ function exportData(){let blob=new Blob([JSON.stringify(records,null,2)],{type:"
 function importData(e){let f=e.target.files[0];if(!f)return;let reader=new FileReader();reader.onload=()=>{try{let d=JSON.parse(reader.result);if(!Array.isArray(d)||!d.every(r=>r&&typeof r.id==="string"&&HANDS.includes(r.hand)&&typeof r.date==="string"))throw Error();if(!confirm("Importing replaces current records. Continue?"))return;records=d;save();render();alert("Backup imported successfully!")}catch(e){alert("Invalid poker backup file.")}finally{e.target.value=""}};reader.readAsText(f)}
 
 
-render();renderSelected();renderDeck();
+applyZoom();render();renderSelected();renderDeck();
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
 </body>

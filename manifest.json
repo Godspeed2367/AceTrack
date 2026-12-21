@@ -1,12 +1,13 @@
 {
-  "name": "Poker Tracker",
-  "short_name": "Poker",
+  "name": "AceTrack - Poker Tracker",
+  "short_name": "AceTrack",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#090709",
   "theme_color": "#090709",
-  "description": "Personal poker tracker with local card scanning.",
+  "description": "AceTrack personal Texas Hold'em hand and statistics tracker.",
   "icons": [
     {
       "src": "icon.svg",
