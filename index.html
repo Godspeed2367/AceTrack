@@ -1,0 +1,431 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Poker Tracker</title>
+<meta name="theme-color" content="#090709">
+<meta name="description" content="Personal Texas Hold'em hand tracker with manual card entry.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{
+--bg:#090709;--panel:#191115;--red:#a51d32;--red2:#d12c46;
+--gold:#c9a45c;--gold2:#e8c77d;--text:#f7eeee;
+--muted:#b5a5a7;--border:#542630;
+}
+*{box-sizing:border-box}
+body{
+margin:0;color:var(--text);font-family:Arial,sans-serif;
+background:#090709;min-height:100vh;overflow-x:hidden;
+}
+button{cursor:pointer;font:inherit}
+
+/* ===== CASINO BACKGROUND ===== */
+.casino-bg{
+position:fixed;inset:0;z-index:-5;overflow:hidden;
+background:
+radial-gradient(ellipse at 50% 40%,#48131e 0%,#190b10 55%,#080608 100%);
+}
+.table{
+position:absolute;width:125vw;height:85vh;
+left:50%;top:52%;transform:translate(-50%,-50%);
+border-radius:50%;
+background:
+repeating-linear-gradient(45deg,#ffffff06 0 1px,transparent 1px 5px),
+radial-gradient(ellipse at 45% 40%,#641b2b,#32101b 65%,#170b10);
+border:20px solid #6f4328;
+outline:8px solid #c9a45c;
+outline-offset:5px;
+box-shadow:
+0 0 0 17px #1a1010,
+0 0 0 20px #a77a3b,
+inset 0 0 90px #000,
+0 0 100px #a51d3240;
+}
+.table:before{
+content:"♠     ♦     ♣     ♥";
+position:absolute;inset:0;display:grid;place-items:center;
+font:clamp(35px,8vw,100px) Georgia,serif;
+letter-spacing:30px;color:#e3c47a;opacity:.10;
+}
+.table:after{
+content:"POKER CLUB  •  EST. 2026  •  POKER CLUB";
+position:absolute;top:50%;left:0;width:100%;
+text-align:center;letter-spacing:8px;
+font-size:clamp(9px,1vw,15px);
+color:#e8c77d;opacity:.18;
+}
+.chip{
+position:absolute;width:85px;height:85px;border-radius:50%;
+border:9px dashed #e6c77e;
+background:repeating-conic-gradient(#a51d32 0deg 15deg,#271016 15deg 30deg);
+box-shadow:0 7px 12px #000b,inset 0 0 0 5px #c9a45c;
+}
+.chip:after{
+content:"♠";position:absolute;inset:0;
+display:grid;place-items:center;color:#e8c77d;
+font-size:35px;
+}
+.chip.black{
+background:repeating-conic-gradient(#252329 0deg 15deg,#080708 15deg 30deg);
+}
+.chip.gold{
+background:repeating-conic-gradient(#c9a45c 0deg 15deg,#68441c 15deg 30deg);
+}
+.c1{left:7%;top:18%;transform:rotate(15deg)}
+.c2{left:12%;top:28%;transform:scale(.75)}
+.c3{right:8%;top:18%;transform:scale(1.15)}
+.c4{right:15%;top:30%;transform:scale(.7)}
+.c5{left:8%;bottom:15%;transform:scale(.8)}
+.c6{right:8%;bottom:12%;transform:scale(1.1)}
+.card{
+position:absolute;width:65px;height:95px;
+background:linear-gradient(140deg,#fff,#e6dfe0);
+border-radius:7px;color:#9e142a;
+box-shadow:0 8px 18px #0009;
+display:flex;flex-direction:column;justify-content:space-between;
+padding:7px;font:bold 20px Georgia,serif;
+}
+.card span:last-child{text-align:right}
+.card.black{color:#161616}
+.ca{left:24%;top:15%;transform:rotate(-18deg)}
+.cb{left:29%;top:12%;transform:rotate(13deg)}
+.cc{right:23%;bottom:15%;transform:rotate(19deg)}
+.cd{right:28%;bottom:12%;transform:rotate(-12deg)}
+.light{
+position:absolute;width:500px;height:500px;border-radius:50%;
+background:#b51e3220;filter:blur(100px);
+}
+.l1{top:-250px;left:-150px}
+.l2{bottom:-300px;right:-100px}
+.pattern{
+position:absolute;inset:0;opacity:.08;
+background:repeating-linear-gradient(135deg,transparent 0 35px,#c9a45c 36px,transparent 37px 70px);
+}
+
+/* ===== APP INTERFACE ===== */
+header,nav,main{position:relative;z-index:1}
+header{
+display:flex;justify-content:space-between;align-items:center;
+flex-wrap:wrap;gap:15px;padding:20px 4%;
+background:#090709eF;border-bottom:1px solid var(--gold);
+}
+.brand{display:flex;align-items:center;gap:13px}
+.logo{
+width:46px;height:46px;border-radius:50%;display:grid;
+place-items:center;background:linear-gradient(145deg,#e8c77d,#78521f);
+color:#16100a;font-size:27px;border:2px solid #f1d99b;
+}
+.brand h1{margin:0;font-size:21px;letter-spacing:2px}
+.brand p{margin:5px 0 0;color:var(--muted);font-size:11px}
+.header-tag{color:var(--gold);font-size:10px;letter-spacing:2px}
+nav{
+display:flex;gap:6px;padding:12px 4%;background:#0b090af5;
+border-bottom:1px solid var(--border);position:sticky;top:0;
+z-index:20;overflow-x:auto;
+}
+.nav-btn{
+flex-shrink:0;padding:11px 15px;background:transparent;
+color:var(--muted);border:1px solid transparent;border-radius:8px;
+}
+.nav-btn.active{
+background:linear-gradient(120deg,#751522,#a51e32);
+color:white;border-color:var(--gold);box-shadow:0 0 16px #a51d3244;
+}
+main{max-width:1200px;margin:auto;padding:28px 4% 60px}
+.page{display:none}.page.active{display:block}
+.page-title{margin:0 0 7px;font-size:27px}
+.subtitle{color:var(--muted);font-size:13px;margin:0 0 22px}
+.panel{
+background:linear-gradient(145deg,#28151bf2,#100c0ef5);
+border:1px solid #75404a;border-radius:13px;padding:20px;
+margin-bottom:18px;box-shadow:0 10px 35px #0009,inset 0 1px #ffffff0a;
+}
+.panel h3{color:var(--gold2);font-size:16px;margin:0 0 15px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:20px}
+.kpi{
+padding:19px;border:1px solid #87505a;border-radius:12px;
+background:radial-gradient(circle at 100% 0%,#a51d3233,transparent 65%),linear-gradient(145deg,#35131c,#130d10);
+}
+.kpi-label{color:var(--muted);font-size:12px}
+.kpi-value{font-size:29px;font-weight:bold;margin-top:9px}
+.section-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:15px;padding-bottom:10px;border-bottom:1px solid #c9a45c33}
+.section-heading h3{margin:0}
+.btn{
+padding:11px 16px;border:1px solid #a94b59;border-radius:8px;
+background:linear-gradient(120deg,#861728,#c1273c);
+color:white;font-size:13px;font-weight:bold;
+}
+.btn.secondary{background:#382027;border-color:#70404a}
+.btn.gold{background:linear-gradient(120deg,#765222,#b38a45)}
+.btn.danger{background:#803b3b}
+.hand-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hand-stat{background:#1d1116;border:1px solid #57242c;padding:13px;border-radius:9px}
+.hand-stat-top{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+.hand-stat span{color:var(--gold)}
+.bar-bg,.graph-track{height:8px;background:#392027;border-radius:10px;margin-top:10px;overflow:hidden}
+.bar-fill,.graph-value{height:100%;background:linear-gradient(90deg,#8b1426,#e34b5b,#d5ad61);border-radius:10px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;margin:15px 0 7px;font-size:12px;color:#d5b9bd}
+input,select,textarea{
+width:100%;padding:12px;background:#110c0e;color:white;
+border:1px solid #65323b;border-radius:8px;font-size:14px;outline:none;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--gold)}
+.form-actions,.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:17px}
+#picker{display:none;margin-top:13px}
+.selected-area{background:#100b0d;padding:12px;border-radius:9px;margin:10px 0;border:1px solid #542630}
+.target-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.target-tab{padding:12px 10px;border:1px solid #70404a;border-radius:8px;background:#24151a;color:#eee;text-align:left;font-size:12px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.target-tab strong{color:var(--gold2);white-space:nowrap}
+.target-tab.active{background:#651827;border-color:var(--gold);box-shadow:inset 0 0 0 1px #c9a45c55}
+.manual-groups{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;margin:12px 0}
+.manual-group{background:#100b0d;border:1px solid #542630;border-radius:9px;padding:11px;min-height:112px;transition:border-color .15s,background .15s}.manual-group.drag-over{border:2px dashed var(--gold2);background:#382027}.manual-group .drop-hint{font-size:10px;color:var(--muted);margin:7px 0 0}.playing-card[draggable=true],.selected-card[draggable=true]{cursor:grab}.playing-card:active,.selected-card:active{cursor:grabbing}
+.group-title{display:flex;justify-content:space-between;gap:8px;color:var(--gold2);font-size:11px;font-weight:bold;margin-bottom:10px}
+.group-title span{color:#fff}
+.manual-group .selected-cards{min-height:64px}
+.selected-cards{display:flex;flex-wrap:wrap;gap:7px;min-height:65px;align-items:center}
+.suit-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:13px 0}
+.suit-tab{background:#382027;padding:10px 3px;border:1px solid #70404a;border-radius:7px;color:white}
+.suit-tab.active{background:#a51e32;outline:1px solid var(--gold)}
+.deck{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.playing-card{
+background:linear-gradient(155deg,#21171b 0%,#100c0f 72%,#090709 100%);
+color:#f7edda;border-radius:7px;aspect-ratio:.70;
+min-width:0;display:flex;flex-direction:column;justify-content:space-between;
+padding:5px;border:1px solid #987746;cursor:grab;
+box-shadow:inset 0 0 0 1px #ffffff08,0 2px 7px #0008;
+transition:transform .12s,border-color .12s,box-shadow .12s,background .12s;
+}
+.playing-card.red,.selected-card.red{color:#e45a68}
+.playing-card:hover{transform:translateY(-2px);border-color:#e8c77d;box-shadow:0 4px 12px #0009,0 0 0 1px #c9a45c55}
+.playing-card.selected{outline:2px solid var(--gold2);outline-offset:1px;background:linear-gradient(145deg,#5b1725 0%,#260f17 72%,#120a0e 100%);border-color:#e8c77d;color:#fff3dc}
+.playing-card:disabled{opacity:.22;cursor:not-allowed}
+.rank{font-size:clamp(12px,2.4vw,19px);font-weight:bold;line-height:1}
+.suit{font-size:clamp(13px,3vw,23px)}
+.center-suit{text-align:center;font-size:clamp(16px,4vw,27px)}
+.selected-card{
+width:43px;aspect-ratio:.70;
+background:linear-gradient(155deg,#21171b 0%,#100c0f 72%,#090709 100%);
+color:#f7edda;border:1px solid #987746;
+border-radius:6px;padding:4px;display:flex;flex-direction:column;
+justify-content:space-between;font-weight:bold;cursor:grab;
+box-shadow:inset 0 0 0 1px #ffffff08,0 2px 6px #0008;
+}
+.selected-card:hover{border-color:#e8c77d}
+.selected-card span:last-child{text-align:right}
+.graph{display:flex;flex-direction:column;gap:14px}
+.graph-row{display:grid;grid-template-columns:115px 1fr 40px;align-items:center;gap:10px;font-size:12px}
+.graph-label{color:#e1cdd0}
+.graph-count{text-align:right;color:var(--gold)}
+.record-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #57242c}
+.record-row:last-child{border:0}
+.record-row strong{font-size:13px}
+.record-row p{font-size:12px;color:var(--muted);margin:5px 0}
+.empty,.muted,.hint{color:var(--muted);font-size:12px}
+.tag{font-size:10px;color:#f1bdc2;background:#501823;padding:6px 9px;border-radius:20px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--border)}
+th{color:var(--gold)}
+.setting-row{padding:14px 0;border-bottom:1px solid var(--border)}
+@media(max-width:700px){
+.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hand-grid,.form-grid{grid-template-columns:1fr}
+main{padding:20px 13px 40px}
+header{padding:16px}
+.panel{padding:14px}
+.graph-row{grid-template-columns:85px 1fr 30px}
+.deck{gap:4px}
+.playing-card{padding:3px}
+.table{width:180vw;height:65vh}
+.chip{width:55px;height:55px;border-width:6px}
+.chip:after{font-size:24px}
+.card{width:40px;height:60px;font-size:14px}
+}
+
+@media(max-width:500px){.manual-groups{grid-template-columns:1fr}.target-tabs{grid-template-columns:1fr}.deck{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+</style>
+</head>
+<body>
+
+<div class="casino-bg">
+ <div class="table"></div>
+ <div class="pattern"></div>
+ <div class="light l1"></div><div class="light l2"></div>
+ <div class="chip c1"></div><div class="chip black c2"></div>
+ <div class="chip gold c3"></div><div class="chip black c4"></div>
+ <div class="chip c5"></div><div class="chip gold c6"></div>
+ <div class="card ca">A<span>♥</span></div>
+ <div class="card black cb">K<span>♠</span></div>
+ <div class="card cc">Q<span>♦</span></div>
+ <div class="card black cd">J<span>♣</span></div>
+</div>
+
+<header>
+ <div class="brand"><div class="logo">♠</div><div><h1>POKER TRACKER</h1><p>Your personal poker statistics</p></div></div>
+ <div class="header-tag">✦ LUXURY CASINO EDITION ✦</div>
+</header>
+<nav>
+ <button class="nav-btn active" data-tab="overview">⌂ Overview</button>
+ <button class="nav-btn" data-tab="add">＋ Add Hands</button>
+ <button class="nav-btn" data-tab="stats">▥ Statistics</button>
+ <button class="nav-btn" data-tab="sessions">◷ Sessions</button>
+ <button class="nav-btn" data-tab="history">☷ History</button>
+ <button class="nav-btn" data-tab="settings">⚙ Settings</button>
+</nav>
+<main>
+<section class="page active" id="overview">
+<h2 class="page-title">Dashboard</h2><p class="subtitle">Your poker performance at a glance.</p>
+<div class="kpis">
+<div class="kpi"><div class="kpi-label">Total hands</div><div class="kpi-value" id="total">0</div></div>
+<div class="kpi"><div class="kpi-label">Sessions</div><div class="kpi-value" id="sessionCount">0</div></div>
+<div class="kpi"><div class="kpi-label">Unique hand types</div><div class="kpi-value" id="unique">0/10</div></div>
+<div class="kpi"><div class="kpi-label">Cards recorded</div><div class="kpi-value" id="cardTotal">0</div></div>
+</div>
+<div class="panel"><div class="section-heading"><h3>♠ Poker Hand Breakdown</h3><span class="muted">All 10 categories</span></div><div class="hand-grid" id="overviewHands"></div></div>
+<div class="panel"><div class="section-heading"><h3>Recent Activity</h3><button class="btn secondary" onclick="showTab('history')">View history</button></div><div id="recent"></div></div>
+</section>
+
+<section class="page" id="add">
+<h2 class="page-title">Record a Hand</h2><p class="subtitle">Record your hand and track your poker history.</p>
+<div class="panel">
+<div class="form-grid"><div><label>Poker hand type *</label><select id="hand"></select></div><div><label>Session name (optional)</label><input id="session" placeholder="Friday poker night"></div></div>
+<label>Texas Hold'em cards (optional)</label><button class="btn secondary" onclick="togglePicker()" id="pickerButton">♠ Open manual card selector</button>
+<div id="picker">
+ <div class="section-heading"><h3>Build your hand</h3><span class="muted">Choose up to 2 hole cards + 5 community cards</span></div>
+ <div class="target-tabs">
+  <button type="button" class="target-tab active" id="targetHole" onclick="setCardTarget('hole')">Personal / Hole Cards <strong id="holeCount">0 / 2</strong></button>
+  <button type="button" class="target-tab" id="targetBoard" onclick="setCardTarget('board')">Community Cards <strong id="boardCount">0 / 5</strong></button>
+ </div>
+ <div class="manual-groups">
+  <div class="manual-group" id="holeDrop" ondragover="allowCardDrop(event)" ondragenter="highlightDrop(event)" ondragleave="unhighlightDrop(event)" ondrop="dropCard(event,'hole')"><div class="group-title">YOUR TWO HOLE CARDS <span id="holeSummary">0 / 2</span></div><div class="selected-cards" id="holeSelected"><span class="muted">No personal cards selected.</span></div><p class="drop-hint">Drop cards here for your hand</p></div>
+  <div class="manual-group" id="boardDrop" ondragover="allowCardDrop(event)" ondragenter="highlightDrop(event)" ondragleave="unhighlightDrop(event)" ondrop="dropCard(event,'board')"><div class="group-title">FIVE COMMUNITY CARDS <span id="boardSummary">0 / 5</span></div><div class="selected-cards" id="boardSelected"><span class="muted">No community cards selected.</span></div><p class="drop-hint">Drop cards here for the board</p></div>
+ </div>
+ <div class="section-heading"><h3>Choose a card</h3><span class="muted" id="targetHint">Adding to your two hole cards</span></div>
+ <div class="suit-tabs">
+  <button class="suit-tab active" onclick="chooseSuit('♠')">♠ Spades</button><button class="suit-tab" onclick="chooseSuit('♥')">♥ Hearts</button><button class="suit-tab" onclick="chooseSuit('♦')">♦ Diamonds</button><button class="suit-tab" onclick="chooseSuit('♣')">♣ Clubs</button>
+ </div>
+ <div class="deck" id="deck"></div>
+ <p class="hint">Drag any card into either area. You can also drag a selected card between your hand and the community board. Tapping still works too, including on phones. Duplicate cards are blocked automatically.</p>
+ <div class="actions"><button class="btn secondary" onclick="clearCards()">Clear all cards</button><button class="btn" onclick="togglePicker()">Done</button></div>
+</div>
+<div class="form-grid"><div><label>Hand outcome</label><select id="outcome"><option value="">Not recorded</option><option>Won</option><option>Lost</option><option>Split</option></select></div><div><label>Money won/lost</label><input id="amount" type="number" step=".01" placeholder="25 or -10"></div></div>
+<label>Notes (optional)</label><textarea id="notes" rows="3" placeholder="Anything you want to remember..."></textarea>
+<div class="form-actions"><button class="btn" onclick="addHand()">＋ Record hand</button><button class="btn secondary" onclick="resetForm()">Clear form</button></div>
+</div>
+</section>
+
+<section class="page" id="stats">
+<h2 class="page-title">Statistics</h2><p class="subtitle">Explore your recorded hands and performance.</p>
+<div class="kpis">
+<div class="kpi"><div class="kpi-label">Total hands</div><div class="kpi-value" id="statTotal">0</div></div>
+<div class="kpi"><div class="kpi-label">Winning hands</div><div class="kpi-value" id="statWins">0</div></div>
+<div class="kpi"><div class="kpi-label">Losing hands</div><div class="kpi-value" id="statLosses">0</div></div>
+<div class="kpi"><div class="kpi-label">Win percentage</div><div class="kpi-value" id="winRate">0%</div></div>
+</div>
+<div class="panel"><h3>Hand Frequency Graph</h3><div class="graph" id="graph"></div></div>
+<div class="panel"><h3>Complete Hand Statistics</h3><div style="overflow-x:auto"><table><thead><tr><th>Hand</th><th>Count</th><th>Percentage</th></tr></thead><tbody id="statsTable"></tbody></table></div></div>
+<div class="panel"><h3>Money Tracking</h3><div class="kpi-value" id="netMoney">$0.00</div><p class="muted">Net recorded amount across entries with money values.</p></div>
+</section>
+
+<section class="page" id="sessions"><h2 class="page-title">Poker Sessions</h2><p class="subtitle">Review your recorded poker nights.</p><div class="panel"><h3>Session Overview</h3><div id="sessionList"></div></div></section>
+<section class="page" id="history"><h2 class="page-title">Hand History</h2><p class="subtitle">Every hand you've recorded, newest first.</p><div class="panel"><div class="section-heading"><h3>All recorded hands</h3><span class="muted" id="historyCount">0 entries</span></div><div id="historyList"></div></div></section>
+<section class="page" id="settings">
+<h2 class="page-title">Settings & Data</h2><p class="subtitle">Manage your personal poker database.</p>
+<div class="panel"><h3>Backup and restore</h3><p class="muted">Save a copy of your poker records or restore a previous backup.</p><div class="actions"><button class="btn" onclick="exportData()">↓ Export backup</button><button class="btn secondary" onclick="document.getElementById('importFile').click()">↑ Import backup</button><input id="importFile" type="file" accept=".json,application/json" style="display:none" onchange="importData(event)"></div></div>
+<div class="panel"><h3>Database information</h3><div class="setting-row">Stored hands: <strong id="dbCount">0</strong></div><div class="setting-row">Storage: <strong>Browser local storage</strong></div><div class="setting-row">Version: <strong>6.0 Manual Hold'em Edition</strong></div></div>
+<div class="panel"><h3>Danger zone</h3><p class="muted">This permanently deletes all poker records from this browser.</p><button class="btn danger" onclick="clearDatabase()">Delete all data</button></div>
+</section>
+</main>
+
+<script>
+const KEY="personalPokerTracker";
+const HANDS=["Royal Flush","Straight Flush","Four of a Kind","Full House","Flush","Straight","Three of a Kind","Two Pair","One Pair","High Card"];
+const RANKS=["A","K","Q","J","10","9","8","7","6","5","4","3","2"];
+const SUITS=["♠","♥","♦","♣"];
+let records=[];
+try{const d=JSON.parse(localStorage.getItem(KEY)||"[]");records=Array.isArray(d)?d:[]}catch(e){}
+let selectedCards=[],holeCards=[],boardCards=[],cardTarget="hole",currentSuit="♠";
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function save(){localStorage.setItem(KEY,JSON.stringify(records))}
+function showTab(tab){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));document.getElementById(tab).classList.add("active");document.querySelector(`[data-tab="${tab}"]`).classList.add("active");window.scrollTo({top:0,behavior:"smooth"});render()}
+document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
+document.getElementById("hand").innerHTML=HANDS.map(h=>`<option>${h}</option>`).join("");
+function addHand(){
+let amount=document.getElementById("amount").value;
+records.unshift({id:crypto.randomUUID(),hand:document.getElementById("hand").value,session:document.getElementById("session").value.trim(),cards:selectedCards.join(" "),outcome:document.getElementById("outcome").value,amount:amount===""?null:Number(amount),notes:document.getElementById("notes").value.trim(),date:new Date().toISOString()});
+save();resetForm();showTab("overview");
+}
+function resetForm(){["session","amount","notes"].forEach(id=>document.getElementById(id).value="");document.getElementById("outcome").value="";clearCards();document.getElementById("picker").style.display="none";document.getElementById("pickerButton").textContent="♠ Open manual card selector"}
+function togglePicker(){let p=document.getElementById("picker"),open=p.style.display!=="block";p.style.display=open?"block":"none";document.getElementById("pickerButton").textContent=open?"♠ Hide manual card selector":"♠ Open manual card selector";if(open)renderDeck()}
+function setCardTarget(target){cardTarget=target;document.getElementById("targetHole").classList.toggle("active",target==="hole");document.getElementById("targetBoard").classList.toggle("active",target==="board");document.getElementById("targetHint").textContent=target==="hole"?"Adding to your two hole cards":"Adding to the five community cards";renderDeck()}
+function chooseSuit(s){currentSuit=s;document.querySelectorAll(".suit-tab").forEach((b,i)=>b.classList.toggle("active",SUITS[i]===s));renderDeck()}
+function syncSelected(){selectedCards=[...holeCards,...boardCards]}
+function placeCard(id,target){
+ const fromHole=holeCards.includes(id),fromBoard=boardCards.includes(id);
+ if(!fromHole&&!fromBoard){
+  const destination=target==="hole"?holeCards:boardCards;
+  const limit=target==="hole"?2:5;
+  if(destination.length>=limit){alert(target==="hole"?"Your two Personal / Hole Card slots are full.":"Your five Community Card slots are full.");return false}
+  destination.push(id);
+ }else{
+  const source=fromHole?holeCards:boardCards;
+  if((fromHole&&target==="hole")||(fromBoard&&target==="board"))return true;
+  const destination=target==="hole"?holeCards:boardCards;
+  const limit=target==="hole"?2:5;
+  if(destination.length>=limit){alert(target==="hole"?"Your two Personal / Hole Card slots are full.":"Your five Community Card slots are full.");return false}
+  source.splice(source.indexOf(id),1);destination.push(id);
+ }
+ syncSelected();renderSelected();renderDeck();return true;
+}
+function selectCard(r,s){let id=r+s;if(holeCards.includes(id)){holeCards=holeCards.filter(c=>c!==id)}else if(boardCards.includes(id)){boardCards=boardCards.filter(c=>c!==id)}else{placeCard(id,cardTarget);return}syncSelected();renderSelected();renderDeck()}
+function startCardDrag(event,id){event.dataTransfer.setData("text/plain",id);event.dataTransfer.effectAllowed="move"}
+function allowCardDrop(event){event.preventDefault();event.dataTransfer.dropEffect="move"}
+function highlightDrop(event){event.preventDefault();event.currentTarget.classList.add("drag-over")}
+function unhighlightDrop(event){if(!event.currentTarget.contains(event.relatedTarget))event.currentTarget.classList.remove("drag-over")}
+function dropCard(event,target){event.preventDefault();event.currentTarget.classList.remove("drag-over");const id=event.dataTransfer.getData("text/plain");if(/^(A|K|Q|J|10|[2-9])[♠♥♦♣]$/.test(id))placeCard(id,target)}
+function cardTile(id){let s=id.slice(-1),r=id.slice(0,-1);return `<button type="button" draggable="true" ondragstart="startCardDrag(event,'${id}')" class="selected-card ${s==="♥"||s==="♦"?"red":""}" aria-label="Move or remove ${r} ${s}" onclick="selectCard('${r}','${s}')"><span>${r}</span><span>${s}</span></button>`}
+function renderSelected(){document.getElementById("holeCount").textContent=holeCards.length+" / 2";document.getElementById("boardCount").textContent=boardCards.length+" / 5";document.getElementById("holeSummary").textContent=holeCards.length+" / 2";document.getElementById("boardSummary").textContent=boardCards.length+" / 5";document.getElementById("holeSelected").innerHTML=holeCards.length?holeCards.map(cardTile).join(""):'<span class="muted">No personal cards selected.</span>';document.getElementById("boardSelected").innerHTML=boardCards.length?boardCards.map(cardTile).join(""):'<span class="muted">No community cards selected.</span>'}
+function renderDeck(){document.getElementById("deck").innerHTML=RANKS.map(r=>{let id=r+currentSuit,sel=holeCards.includes(id)||boardCards.includes(id),red=currentSuit==="♥"||currentSuit==="♦";return `<button type="button" draggable="true" ondragstart="startCardDrag(event,'${id}')" class="playing-card ${red?"red":""} ${sel?"selected":""}" onclick="selectCard('${r}','${currentSuit}')"><span class="rank">${r}</span><span class="center-suit">${currentSuit}</span><span class="suit">${currentSuit}</span></button>`}).join("")}
+function clearCards(){holeCards=[];boardCards=[];selectedCards=[];renderSelected();renderDeck()}
+function countHand(h){return records.filter(r=>r.hand===h).length}
+function moneyTotal(){return records.reduce((s,r)=>s+(Number(r.amount)||0),0)}
+function money(n){return "$"+n.toFixed(2)}
+function handHTML(r){return `<div class="record-row"><div style="min-width:0"><strong>${esc(r.hand)}</strong><p>${new Date(r.date).toLocaleString()}</p>${r.session?`<p>Session: ${esc(r.session)}</p>`:""}${r.cards?`<p>Cards: ${esc(r.cards)}</p>`:""}${r.outcome?`<p>Outcome: ${esc(r.outcome)}</p>`:""}${r.amount!==null&&r.amount!==undefined?`<p>Amount: ${money(Number(r.amount))}</p>`:""}${r.notes?`<p>${esc(r.notes)}</p>`:""}</div><button class="btn danger" onclick="deleteHand('${esc(r.id)}')">Delete</button></div>`}
+function render(){
+document.getElementById("total").textContent=records.length;
+document.getElementById("sessionCount").textContent=new Set(records.filter(r=>r.session).map(r=>r.session)).size;
+document.getElementById("unique").textContent=HANDS.filter(countHand).length+"/10";
+document.getElementById("cardTotal").textContent=records.reduce((n,r)=>n+(r.cards?r.cards.trim().split(/\s+/).length:0),0);
+document.getElementById("dbCount").textContent=records.length;
+let max=Math.max(1,...HANDS.map(countHand));
+document.getElementById("overviewHands").innerHTML=HANDS.map(h=>{let c=countHand(h),p=records.length?c/records.length*100:0;return `<div class="hand-stat"><div class="hand-stat-top"><strong>${h}</strong><span>${c} · ${p.toFixed(1)}%</span></div><div class="bar-bg"><div class="bar-fill" style="width:${c/max*100}%"></div></div></div>`}).join("");
+document.getElementById("recent").innerHTML=records.length?records.slice(0,5).map(handHTML).join(""):'<p class="empty">No hands recorded yet.</p>';
+let wins=records.filter(r=>r.outcome==="Won").length,losses=records.filter(r=>r.outcome==="Lost").length,decided=wins+losses;
+document.getElementById("statTotal").textContent=records.length;
+document.getElementById("statWins").textContent=wins;
+document.getElementById("statLosses").textContent=losses;
+document.getElementById("winRate").textContent=decided?(wins/decided*100).toFixed(1)+"%":"0%";
+document.getElementById("netMoney").textContent=money(moneyTotal());
+document.getElementById("statsTable").innerHTML=HANDS.map(h=>`<tr><td>${h}</td><td>${countHand(h)}</td><td>${records.length?(countHand(h)/records.length*100).toFixed(1):"0.0"}%</td></tr>`).join("");
+document.getElementById("graph").innerHTML=HANDS.map(h=>`<div class="graph-row"><div class="graph-label">${h}</div><div class="graph-track"><div class="graph-value" style="width:${countHand(h)/max*100}%"></div></div><div class="graph-count">${countHand(h)}</div></div>`).join("");
+let sessions=new Map();records.forEach(r=>{if(r.session){if(!sessions.has(r.session))sessions.set(r.session,[]);sessions.get(r.session).push(r)}});
+document.getElementById("sessionList").innerHTML=sessions.size?[...sessions.entries()].map(([n,a])=>`<div class="record-row"><div><strong>${esc(n)}</strong><p>${a.length} recorded hands</p><p>Net recorded amount: ${money(a.reduce((s,r)=>s+(Number(r.amount)||0),0))}</p></div></div>`).join(""):'<p class="empty">No named sessions recorded yet.</p>';
+document.getElementById("historyCount").textContent=records.length+" entries";
+document.getElementById("historyList").innerHTML=records.length?records.map(handHTML).join(""):'<p class="empty">No recorded hands yet.</p>';
+}
+function deleteHand(id){if(!confirm("Delete this hand permanently?"))return;records=records.filter(r=>r.id!==id);save();render()}
+function clearDatabase(){if(!confirm("Delete all poker records?"))return;if(!confirm("This cannot be undone. Have you exported a backup?"))return;records=[];save();render()}
+function exportData(){let blob=new Blob([JSON.stringify(records,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="poker-tracker-backup.json";a.click();URL.revokeObjectURL(url)}
+function importData(e){let f=e.target.files[0];if(!f)return;let reader=new FileReader();reader.onload=()=>{try{let d=JSON.parse(reader.result);if(!Array.isArray(d)||!d.every(r=>r&&typeof r.id==="string"&&HANDS.includes(r.hand)&&typeof r.date==="string"))throw Error();if(!confirm("Importing replaces current records. Continue?"))return;records=d;save();render();alert("Backup imported successfully!")}catch(e){alert("Invalid poker backup file.")}finally{e.target.value=""}};reader.readAsText(f)}
+
+
+render();renderSelected();renderDeck();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
+</body>
+</html>

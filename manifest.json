@@ -1,0 +1,18 @@
+{
+  "name": "Poker Tracker",
+  "short_name": "Poker",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090709",
+  "theme_color": "#090709",
+  "description": "Personal poker tracker with local card scanning.",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
