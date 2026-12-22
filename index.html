@@ -485,7 +485,7 @@ function countHand(h){return records.filter(r=>r.hand===h).length}
 function moneyTotal(){return records.reduce((s,r)=>s+(Number(r.amount)||0),0)}
 function money(n){return "$"+n.toFixed(2)}
 function historyCardTiles(cards){
- const valid=String(cards||"").trim().split(/\\s+/).filter(id=>/^(A|K|Q|J|10|[2-9])[♠♥♦♣]$/.test(id));
+ const valid=String(cards||"").trim().split(/\s+/).filter(id=>/^(A|K|Q|J|10|[2-9])[♠♥♦♣]$/.test(id));
  if(!valid.length)return "";
  return `<div class="history-cards" aria-label="Cards in this hand">${valid.map(id=>{const suit=id.slice(-1),rank=id.slice(0,-1),red=suit==="♥"||suit==="♦";return `<span class="history-card ${red?"red":""}" aria-label="${esc(rank)} ${esc(suit)}"><span>${esc(rank)}</span><b>${esc(suit)}</b></span>`}).join("")}</div>`;
 }
