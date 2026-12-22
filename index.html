@@ -299,6 +299,12 @@ button{ -webkit-tap-highlight-color:transparent }
 }
 
 
+
+.history-cards{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 5px}
+.history-card{display:flex;flex-direction:column;justify-content:space-between;width:35px;height:48px;padding:4px 5px;border:1px solid #c5a15b;border-radius:5px;background:linear-gradient(145deg,#fffdf7,#eee6d8);color:#171317;font-size:12px;font-weight:800;line-height:1}
+.history-card b{align-self:flex-end;font-size:17px;line-height:1}
+.history-card.red{color:#c52e43}
+@media(max-width:520px){.history-card{width:32px;height:44px}.history-cards{gap:4px}}
 </style>
 </head>
 <body>
@@ -401,6 +407,30 @@ let appZoom=1;
 function applyZoom(){document.documentElement.style.setProperty('--app-zoom',String(appZoom));const el=document.getElementById('zoomLevel');if(el)el.textContent=Math.round(appZoom*100)+'%';try{localStorage.setItem('aceTrackZoom',String(appZoom))}catch(e){}}
 function changeZoom(direction){appZoom=Math.max(.65,Math.min(1.25,Math.round((appZoom+direction*.05)*100)/100));applyZoom()}
 function resetZoom(){appZoom=1;applyZoom()}
+
+let pinchStartDistance=0,pinchStartZoom=1,pinchLastApply=0;
+function touchDistance(touches){
+ const dx=touches[0].clientX-touches[1].clientX,dy=touches[0].clientY-touches[1].clientY;
+ return Math.hypot(dx,dy);
+}
+document.addEventListener("touchstart",event=>{
+ if(event.touches.length===2){
+  pinchStartDistance=touchDistance(event.touches);
+  pinchStartZoom=appZoom;
+ }
+},{passive:true});
+document.addEventListener("touchmove",event=>{
+ if(event.touches.length===2&&pinchStartDistance>0){
+  event.preventDefault();
+  const ratio=touchDistance(event.touches)/pinchStartDistance;
+  const next=Math.max(.65,Math.min(1.25,Math.round(pinchStartZoom*ratio*100)/100));
+  if(next!==appZoom){appZoom=next;applyZoom()}
+ }
+},{passive:false});
+document.addEventListener("touchend",event=>{
+ if(event.touches.length<2)pinchStartDistance=0;
+},{passive:true});
+
 try{const savedZoom=Number(localStorage.getItem('aceTrackZoom'));if(savedZoom>=.65&&savedZoom<=1.25)appZoom=savedZoom}catch(e){}
 
 const HANDS=["Royal Flush","Straight Flush","Four of a Kind","Full House","Flush","Straight","Three of a Kind","Two Pair","One Pair","High Card"];
@@ -454,7 +484,12 @@ function clearCards(){holeCards=[];boardCards=[];selectedCards=[];renderSelected
 function countHand(h){return records.filter(r=>r.hand===h).length}
 function moneyTotal(){return records.reduce((s,r)=>s+(Number(r.amount)||0),0)}
 function money(n){return "$"+n.toFixed(2)}
-function handHTML(r){return `<div class="record-row"><div style="min-width:0"><strong>${esc(r.hand)}</strong><p>${new Date(r.date).toLocaleString()}</p>${r.session?`<p>Session: ${esc(r.session)}</p>`:""}${r.cards?`<p>Cards: ${esc(r.cards)}</p>`:""}${r.outcome?`<p>Outcome: ${esc(r.outcome)}</p>`:""}${r.amount!==null&&r.amount!==undefined?`<p>Amount: ${money(Number(r.amount))}</p>`:""}${r.notes?`<p>${esc(r.notes)}</p>`:""}</div><button class="btn danger" onclick="deleteHand('${esc(r.id)}')">Delete</button></div>`}
+function historyCardTiles(cards){
+ const valid=String(cards||"").trim().split(/\\s+/).filter(id=>/^(A|K|Q|J|10|[2-9])[♠♥♦♣]$/.test(id));
+ if(!valid.length)return "";
+ return `<div class="history-cards" aria-label="Cards in this hand">${valid.map(id=>{const suit=id.slice(-1),rank=id.slice(0,-1),red=suit==="♥"||suit==="♦";return `<span class="history-card ${red?"red":""}" aria-label="${esc(rank)} ${esc(suit)}"><span>${esc(rank)}</span><b>${esc(suit)}</b></span>`}).join("")}</div>`;
+}
+function handHTML(r){return `<div class="record-row"><div style="min-width:0"><strong>${esc(r.hand)}</strong><p>${new Date(r.date).toLocaleString()}</p>${r.session?`<p>Session: ${esc(r.session)}</p>`:""}${r.cards?historyCardTiles(r.cards):""}${r.outcome?`<p>Outcome: ${esc(r.outcome)}</p>`:""}${r.amount!==null&&r.amount!==undefined?`<p>Amount: ${money(Number(r.amount))}</p>`:""}${r.notes?`<p>${esc(r.notes)}</p>`:""}</div><button class="btn danger" onclick="deleteHand('${esc(r.id)}')">Delete</button></div>`}
 function render(){
 document.getElementById("total").textContent=records.length;
 document.getElementById("sessionCount").textContent=new Set(records.filter(r=>r.session).map(r=>r.session)).size;
