@@ -311,6 +311,10 @@ button{ -webkit-tap-highlight-color:transparent }
 .quick-add-panel .section-heading{margin-bottom:12px}
 .quick-add-buttons{display:flex;flex-wrap:wrap;gap:10px}
 .quick-add-buttons .btn{flex:1 1 180px}
+
+.suit-display-control{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 0 14px;padding:10px 12px;border:1px solid rgba(197,161,91,.35);border-radius:9px;background:rgba(0,0,0,.16)}
+.history-card.suitless{justify-content:space-between;text-align:center}
+.history-card.suitless .center-mark{align-self:center;font-size:16px;line-height:1;color:#b38b3f}
 </style>
 </head>
 <body>
@@ -358,6 +362,7 @@ button{ -webkit-tap-highlight-color:transparent }
 <h2 class="page-title">Record a Hand</h2><p class="subtitle">Record your hand and track your poker history.</p>
 <div class="panel">
 <div class="form-grid"><div><label>Poker hand type *</label><select id="hand"></select></div><div><label>Session name (optional)</label><input id="session" placeholder="Friday poker night"></div></div>
+<div class="suit-display-control"><span class="muted">Card suit display</span><button type="button" class="btn secondary" id="madeHandSuitToggle" onclick="toggleMadeHandSuits()">Add suits to Straight / Full House / Three of a Kind</button></div>
 <div class="quick-add-panel">
  <div class="section-heading"><h3>Quick add without cards</h3><span class="muted">Record these hands directly in your stats</span></div>
  <div class="quick-add-buttons">
@@ -405,7 +410,7 @@ button{ -webkit-tap-highlight-color:transparent }
 </section>
 
 <section class="page" id="sessions"><h2 class="page-title">Poker Sessions</h2><p class="subtitle">Review your recorded poker nights.</p><div class="panel"><h3>Session Overview</h3><div id="sessionList"></div></div></section>
-<section class="page" id="history"><h2 class="page-title">Hand History</h2><p class="subtitle">Every hand you've recorded, newest first.</p><div class="panel"><div class="section-heading"><h3>All recorded hands</h3><span class="muted" id="historyCount">0 entries</span></div><div id="historyList"></div></div></section>
+<section class="page" id="history"><h2 class="page-title">Hand History</h2><p class="subtitle">Every hand you've recorded, newest first.</p><div class="panel"><div class="section-heading"><h3>All recorded hands</h3><span class="muted" id="historyCount">0 entries</span></div>\n<div id="historyList"></div></div></section>
 <section class="page" id="settings">
 <h2 class="page-title">Settings & Data</h2><p class="subtitle">Manage your personal poker database.</p>
 <div class="panel"><h3>Backup and restore</h3><p class="muted">Save a copy of your poker records or restore a previous backup.</p><div class="actions"><button class="btn" onclick="exportData()">↓ Export backup</button><button class="btn secondary" onclick="document.getElementById('importFile').click()">↑ Import backup</button><input id="importFile" type="file" accept=".json,application/json" style="display:none" onchange="importData(event)"></div></div>
@@ -504,12 +509,25 @@ function clearCards(){holeCards=[];boardCards=[];selectedCards=[];renderSelected
 function countHand(h){return records.filter(r=>r.hand===h).length}
 function moneyTotal(){return records.reduce((s,r)=>s+(Number(r.amount)||0),0)}
 function money(n){return "$"+n.toFixed(2)}
-function historyCardTiles(cards){
- const valid=String(cards||"").trim().split(/\s+/).filter(id=>/^(A|K|Q|J|10|[2-9])[♠♥♦♣]$/.test(id));
- if(!valid.length)return "";
- return `<div class="history-cards" aria-label="Cards in this hand">${valid.map(id=>{const suit=id.slice(-1),rank=id.slice(0,-1),red=suit==="♥"||suit==="♦";return `<span class="history-card ${red?"red":""}" aria-label="${esc(rank)} ${esc(suit)}"><span>${esc(rank)}</span><b>${esc(suit)}</b></span>`}).join("")}</div>`;
+let showMadeHandSuits=false;
+try{showMadeHandSuits=localStorage.getItem("aceTrackShowMadeHandSuits")==="true"}catch(e){}
+function toggleMadeHandSuits(){
+ showMadeHandSuits=!showMadeHandSuits;
+ try{localStorage.setItem("aceTrackShowMadeHandSuits",String(showMadeHandSuits))}catch(e){}
+ updateMadeHandSuitToggle();
+ render();
 }
-function handHTML(r){return `<div class="record-row"><div style="min-width:0"><strong>${esc(r.hand)}</strong><p>${new Date(r.date).toLocaleString()}</p>${r.session?`<p>Session: ${esc(r.session)}</p>`:""}${r.cards?historyCardTiles(r.cards):""}${r.outcome?`<p>Outcome: ${esc(r.outcome)}</p>`:""}${r.amount!==null&&r.amount!==undefined?`<p>Amount: ${money(Number(r.amount))}</p>`:""}${r.notes?`<p>${esc(r.notes)}</p>`:""}</div><button class="btn danger" onclick="deleteHand('${esc(r.id)}')">Delete</button></div>`}
+function updateMadeHandSuitToggle(){
+ const b=document.getElementById("madeHandSuitToggle");
+ if(b)b.textContent=showMadeHandSuits?"Remove suits from Straight / Full House / Three of a Kind":"Add suits to Straight / Full House / Three of a Kind";
+}
+function historyCardTiles(cards,handType){
+ const valid=String(cards||"").trim().split(/\\s+/).filter(id=>/^(A|K|Q|J|10|[2-9])[♠♥♦♣]$/.test(id));
+ if(!valid.length)return "";
+ const suitless=["Straight","Full House","Three of a Kind"].includes(handType)&&!showMadeHandSuits;
+ return `<div class="history-cards" aria-label="Cards in this hand">${valid.map(id=>{const suit=id.slice(-1),rank=id.slice(0,-1),red=suit==="♥"||suit==="♦";return `<span class="history-card ${!suitless&&red?"red":""} ${suitless?"suitless":""}" aria-label="${esc(rank)}${suitless?"":" "+esc(suit)}"><span>${esc(rank)}</span>${suitless?`<b class="center-mark">★</b>`:`<b>${esc(suit)}</b>`}</span>`}).join("")}</div>`;
+}
+function handHTML(r){return `<div class="record-row"><div style="min-width:0"><strong>${esc(r.hand)}</strong><p>${new Date(r.date).toLocaleString()}</p>${r.session?`<p>Session: ${esc(r.session)}</p>`:""}${r.cards?historyCardTiles(r.cards,r.hand):""}${r.outcome?`<p>Outcome: ${esc(r.outcome)}</p>`:""}${r.amount!==null&&r.amount!==undefined?`<p>Amount: ${money(Number(r.amount))}</p>`:""}${r.notes?`<p>${esc(r.notes)}</p>`:""}</div><button class="btn danger" onclick="deleteHand('${esc(r.id)}')">Delete</button></div>`}
 function render(){
 document.getElementById("total").textContent=records.length;
 document.getElementById("sessionCount").textContent=new Set(records.filter(r=>r.session).map(r=>r.session)).size;
@@ -538,7 +556,7 @@ function exportData(){let blob=new Blob([JSON.stringify(records,null,2)],{type:"
 function importData(e){let f=e.target.files[0];if(!f)return;let reader=new FileReader();reader.onload=()=>{try{let d=JSON.parse(reader.result);if(!Array.isArray(d)||!d.every(r=>r&&typeof r.id==="string"&&HANDS.includes(r.hand)&&typeof r.date==="string"))throw Error();if(!confirm("Importing replaces current records. Continue?"))return;records=d;save();render();alert("Backup imported successfully!")}catch(e){alert("Invalid poker backup file.")}finally{e.target.value=""}};reader.readAsText(f)}
 
 
-applyZoom();render();renderSelected();renderDeck();
+applyZoom();updateMadeHandSuitToggle();render();renderSelected();renderDeck();
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
 </body>
