@@ -446,7 +446,7 @@ document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>
 document.getElementById("hand").innerHTML=HANDS.map(h=>`<option>${h}</option>`).join("");
 function addHand(){
 let amount=document.getElementById("amount").value;
-records.unshift({id:crypto.randomUUID(),hand:document.getElementById("hand").value,session:document.getElementById("session").value.trim(),cards:selectedCards.join(" "),outcome:document.getElementById("outcome").value,amount:amount===""?null:Number(amount),notes:document.getElementById("notes").value.trim(),date:new Date().toISOString()});
+records.unshift({id:crypto.randomUUID(),hand:document.getElementById("hand").value,session:document.getElementById("session").value.trim(),cards:[...holeCards,...boardCards].join(" "),outcome:document.getElementById("outcome").value,amount:amount===""?null:Number(amount),notes:document.getElementById("notes").value.trim(),date:new Date().toISOString()});
 save();resetForm();showTab("overview");
 }
 function resetForm(){["session","amount","notes"].forEach(id=>document.getElementById(id).value="");document.getElementById("outcome").value="";clearCards();document.getElementById("picker").style.display="none";document.getElementById("pickerButton").textContent="♠ Open manual card selector"}
