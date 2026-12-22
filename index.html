@@ -305,6 +305,12 @@ button{ -webkit-tap-highlight-color:transparent }
 .history-card b{align-self:flex-end;font-size:17px;line-height:1}
 .history-card.red{color:#c52e43}
 @media(max-width:520px){.history-card{width:32px;height:44px}.history-cards{gap:4px}}
+
+
+.quick-add-panel{margin:18px 0;padding:16px;border:1px solid var(--gold);border-radius:12px;background:rgba(0,0,0,.18)}
+.quick-add-panel .section-heading{margin-bottom:12px}
+.quick-add-buttons{display:flex;flex-wrap:wrap;gap:10px}
+.quick-add-buttons .btn{flex:1 1 180px}
 </style>
 </head>
 <body>
@@ -352,6 +358,14 @@ button{ -webkit-tap-highlight-color:transparent }
 <h2 class="page-title">Record a Hand</h2><p class="subtitle">Record your hand and track your poker history.</p>
 <div class="panel">
 <div class="form-grid"><div><label>Poker hand type *</label><select id="hand"></select></div><div><label>Session name (optional)</label><input id="session" placeholder="Friday poker night"></div></div>
+<div class="quick-add-panel">
+ <div class="section-heading"><h3>Quick add without cards</h3><span class="muted">Record these hands directly in your stats</span></div>
+ <div class="quick-add-buttons">
+  <button type="button" class="btn secondary" onclick="quickAddHand('Three of a Kind')">＋ Three of a Kind</button>
+  <button type="button" class="btn secondary" onclick="quickAddHand('Two Pair')">＋ Two Pair</button>
+  <button type="button" class="btn secondary" onclick="quickAddHand('One Pair')">＋ One Pair</button>
+ </div>
+</div>
 <label>Texas Hold'em cards (optional)</label><button class="btn secondary" onclick="togglePicker()" id="pickerButton">♠ Open manual card selector</button>
 <div id="picker">
  <div class="section-heading"><h3>Build your hand</h3><span class="muted">Choose up to 2 hole cards + 5 community cards</span></div>
@@ -405,7 +419,7 @@ button{ -webkit-tap-highlight-color:transparent }
 const KEY="personalPokerTracker";
 let appZoom=1;
 function applyZoom(){document.documentElement.style.setProperty('--app-zoom',String(appZoom));const el=document.getElementById('zoomLevel');if(el)el.textContent=Math.round(appZoom*100)+'%';try{localStorage.setItem('aceTrackZoom',String(appZoom))}catch(e){}}
-function changeZoom(direction){appZoom=Math.max(.65,Math.min(1.25,Math.round((appZoom+direction*.05)*100)/100));applyZoom()}
+function changeZoom(direction){appZoom=Math.max(.5,Math.min(2,Math.round((appZoom+direction*.05)*100)/100));applyZoom()}
 function resetZoom(){appZoom=1;applyZoom()}
 
 let pinchStartDistance=0,pinchStartZoom=1,pinchLastApply=0;
@@ -423,7 +437,7 @@ document.addEventListener("touchmove",event=>{
  if(event.touches.length===2&&pinchStartDistance>0){
   event.preventDefault();
   const ratio=touchDistance(event.touches)/pinchStartDistance;
-  const next=Math.max(.65,Math.min(1.25,Math.round(pinchStartZoom*ratio*100)/100));
+  const next=Math.max(.5,Math.min(2,Math.round(pinchStartZoom*ratio*100)/100));
   if(next!==appZoom){appZoom=next;applyZoom()}
  }
 },{passive:false});
@@ -431,7 +445,7 @@ document.addEventListener("touchend",event=>{
  if(event.touches.length<2)pinchStartDistance=0;
 },{passive:true});
 
-try{const savedZoom=Number(localStorage.getItem('aceTrackZoom'));if(savedZoom>=.65&&savedZoom<=1.25)appZoom=savedZoom}catch(e){}
+try{const savedZoom=Number(localStorage.getItem('aceTrackZoom'));if(savedZoom>=.5&&savedZoom<=2)appZoom=savedZoom}catch(e){}
 
 const HANDS=["Royal Flush","Straight Flush","Four of a Kind","Full House","Flush","Straight","Three of a Kind","Two Pair","One Pair","High Card"];
 const RANKS=["A","K","Q","J","10","9","8","7","6","5","4","3","2"];
@@ -448,6 +462,12 @@ function addHand(){
 let amount=document.getElementById("amount").value;
 records.unshift({id:crypto.randomUUID(),hand:document.getElementById("hand").value,session:document.getElementById("session").value.trim(),cards:[...holeCards,...boardCards].join(" "),outcome:document.getElementById("outcome").value,amount:amount===""?null:Number(amount),notes:document.getElementById("notes").value.trim(),date:new Date().toISOString()});
 save();resetForm();showTab("overview");
+}
+function quickAddHand(handType){
+ records.unshift({id:crypto.randomUUID(),hand:handType,session:"",cards:"",outcome:"",amount:null,notes:"",date:new Date().toISOString()});
+ save();
+ resetForm();
+ showTab("overview");
 }
 function resetForm(){["session","amount","notes"].forEach(id=>document.getElementById(id).value="");document.getElementById("outcome").value="";clearCards();document.getElementById("picker").style.display="none";document.getElementById("pickerButton").textContent="♠ Open manual card selector"}
 function togglePicker(){let p=document.getElementById("picker"),open=p.style.display!=="block";p.style.display=open?"block":"none";document.getElementById("pickerButton").textContent=open?"♠ Hide manual card selector":"♠ Open manual card selector";if(open)renderDeck()}
