@@ -315,6 +315,12 @@ button{ -webkit-tap-highlight-color:transparent }
 .suit-display-control{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 0 14px;padding:10px 12px;border:1px solid rgba(197,161,91,.35);border-radius:9px;background:rgba(0,0,0,.16)}
 .history-card.suitless{justify-content:space-between;text-align:center}
 .history-card.suitless .center-mark{align-self:center;font-size:16px;line-height:1;color:#b38b3f}
+
+.history-card-groups{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:7px 0 4px}
+.history-card-group{display:flex;align-items:center;gap:6px;min-width:0}
+.history-card-group+.history-card-group{border-left:1px solid rgba(197,161,91,.7);padding-left:9px}
+.history-group-label{display:inline-block;color:var(--gold);font-size:9px;font-weight:800;letter-spacing:.06em;white-space:nowrap}
+.history-card-group .history-cards{display:flex;flex-wrap:nowrap;gap:4px;margin:0}
 </style>
 </head>
 <body>
@@ -369,6 +375,7 @@ button{ -webkit-tap-highlight-color:transparent }
   <button type="button" class="btn secondary" onclick="quickAddHand('Three of a Kind')">＋ Three of a Kind</button>
   <button type="button" class="btn secondary" onclick="quickAddHand('Two Pair')">＋ Two Pair</button>
   <button type="button" class="btn secondary" onclick="quickAddHand('One Pair')">＋ One Pair</button>
+  <button type="button" class="btn secondary" onclick="quickAddHand('High Card')">＋ High Card</button>
  </div>
 </div>
 <label>Texas Hold'em cards (optional)</label><button class="btn secondary" onclick="togglePicker()" id="pickerButton">♠ Open manual card selector</button>
@@ -525,7 +532,12 @@ function historyCardTiles(cards,handType){
  const valid=String(cards||"").trim().split(/\\s+/).filter(id=>/^(A|K|Q|J|10|[2-9])[♠♥♦♣]$/.test(id));
  if(!valid.length)return "";
  const suitless=["Straight","Full House","Three of a Kind"].includes(handType)&&!showMadeHandSuits;
- return `<div class="history-cards" aria-label="Cards in this hand">${valid.map(id=>{const suit=id.slice(-1),rank=id.slice(0,-1),red=suit==="♥"||suit==="♦";return `<span class="history-card ${!suitless&&red?"red":""} ${suitless?"suitless":""}" aria-label="${esc(rank)}${suitless?"":" "+esc(suit)}"><span>${esc(rank)}</span>${suitless?`<b class="center-mark">★</b>`:`<b>${esc(suit)}</b>`}</span>`}).join("")}</div>`;
+ const tile=id=>{const suit=id.slice(-1),rank=id.slice(0,-1),red=suit==="♥"||suit==="♦";return `<span class="history-card ${!suitless&&red?"red":""} ${suitless?"suitless":""}" aria-label="${esc(rank)}${suitless?"":" "+esc(suit)}"><span>${esc(rank)}</span>${suitless?`<b class="center-mark">★</b>`:`<b>${esc(suit)}</b>`}</span>`};
+ const hole=valid.slice(0,2),community=valid.slice(2,7);
+ return `<div class="history-card-groups" aria-label="Cards in this hand">
+  ${hole.length?`<div class="history-card-group"><span class="history-group-label">HOLE</span><div class="history-cards">${hole.map(tile).join("")}</div></div>`:""}
+  ${community.length?`<div class="history-card-group"><span class="history-group-label">BOARD</span><div class="history-cards">${community.map(tile).join("")}</div></div>`:""}
+ </div>`;
 }
 function handHTML(r){return `<div class="record-row"><div style="min-width:0"><strong>${esc(r.hand)}</strong><p>${new Date(r.date).toLocaleString()}</p>${r.session?`<p>Session: ${esc(r.session)}</p>`:""}${r.cards?historyCardTiles(r.cards,r.hand):""}${r.outcome?`<p>Outcome: ${esc(r.outcome)}</p>`:""}${r.amount!==null&&r.amount!==undefined?`<p>Amount: ${money(Number(r.amount))}</p>`:""}${r.notes?`<p>${esc(r.notes)}</p>`:""}</div><button class="btn danger" onclick="deleteHand('${esc(r.id)}')">Delete</button></div>`}
 function render(){
